@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Conjuga">
+<meta name="theme-color" content="#0d6b4f">
+<title>Conjuga · European Portuguese verb drill</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Conjuga <span class="flag">🇵🇹</span></h1>
+  <nav>
+    <button data-view="drill" class="on" aria-label="Drill">✎</button>
+    <button data-view="stats" aria-label="Stats">▥</button>
+    <button data-view="settings" aria-label="Settings">⚙︎</button>
+  </nav>
+</header>
+
+<main>
+  <!-- DRILL -->
+  <section id="view-drill" class="view on">
+    <div class="levels" id="levels"></div>
+    <div class="row opts">
+      <div class="seg" id="mode">
+        <button data-mode="choice" class="on">4 choices</button>
+        <button data-mode="type">Type</button>
+      </div>
+      <label class="tog"><input type="checkbox" id="cumulative"> Mix lower levels</label>
+    </div>
+    <div class="row opts">
+      <button class="chip" id="reviewBtn">↺ Review mistakes <b id="reviewCount">0</b></button>
+      <span class="muted" id="sessionInfo"></span>
+    </div>
+
+    <article class="card" id="card">
+      <div class="meta">
+        <span class="tense" id="tense"></span>
+        <span class="verb"><b id="verb"></b> <span class="muted" id="verbEn"></span></span>
+        <span class="person" id="person"></span>
+      </div>
+      <p class="sentence" lang="pt-PT" id="sentence"></p>
+      <button class="hint" id="hintBtn">Show English</button>
+      <p class="en muted" id="en" hidden></p>
+      <div class="badge" id="aiBadge" hidden>AI</div>
+    </article>
+
+    <div id="choices" class="choices"></div>
+
+    <form id="typeForm" class="typeform" hidden autocomplete="off">
+      <input id="typed" lang="pt-PT" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="type the verb…">
+      <div class="accents" id="accents"></div>
+      <button type="submit" class="primary" id="checkBtn">Check</button>
+    </form>
+
+    <div class="feedback" id="feedback" hidden></div>
+    <button class="primary next" id="nextBtn" hidden>Next →</button>
+  </section>
+
+  <!-- STATS -->
+  <section id="view-stats" class="view">
+    <div class="tiles" id="tiles"></div>
+    <h2>By tense</h2>
+    <div id="tenseStats"></div>
+    <h2>Hardest verbs</h2>
+    <p class="muted small">Lowest accuracy, at least 3 tries.</p>
+    <div id="verbStats"></div>
+    <h2>Best verbs</h2>
+    <div id="verbBest"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view">
+    <h2>Generate more sentences</h2>
+    <p class="muted small">Uses your own Anthropic API key. The key is stored only in this browser on this phone. Claude writes new sentences for the verbs and tenses of the selected level; the answers are still computed by the app's verb tables, so they stay correct.</p>
+    <label class="field">API key
+      <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+    </label>
+    <label class="field">Model
+      <select id="model">
+        <option value="claude-opus-5-6">Claude Opus 5.6 (best quality)</option>
+        <option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest, fastest)</option>
+      </select>
+    </label>
+    <label class="field">How many
+      <select id="genCount"><option>10</option><option selected>20</option><option>40</option></select>
+    </label>
+    <label class="field">Tenses
+      <select id="genTenses"></select>
+    </label>
+    <button class="primary" id="genBtn">✨ Generate</button>
+    <p class="muted small" id="genStatus"></p>
+    <p class="small"><span id="aiCount">0</span> AI sentences saved. <button class="link" id="clearAi">Delete them</button></p>
+
+    <h2>Progress</h2>
+    <p class="small">Built-in sentences: <span id="builtinCount"></span></p>
+    <button class="danger" id="resetBtn">Reset all progress & stats</button>
+    <p class="muted small">Add to Home Screen: Safari › Share › Add to Home Screen. Works offline.</p>
+  </section>
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
