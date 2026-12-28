@@ -120,8 +120,8 @@ const WORD_SCHEMA = {
   additionalProperties: false,
 };
 
-function wordPrompt(topicName, count, known) {
-  return `List ${count} useful vocabulary items in EUROPEAN Portuguese (Portugal, AO90 spelling) on the topic "${topicName}", for a learner at A2–B1 level who lives in Lisbon and surfs.
+function wordPrompt(topicName, level, count, known) {
+  return `List ${count} useful vocabulary items in EUROPEAN Portuguese (Portugal, AO90 spelling) on the topic "${topicName}", at CEFR level ${level} (choose words a ${level} learner should learn now — not easier, not much harder), for a learner who lives in Lisbon and surfs.
 
 Rules:
 - "portuguese": nouns WITH the definite article (o/a/os/as) so the gender is clear, e.g. "o autocarro", "a chávena". Adjectives in the masculine singular. Verbs in the infinitive. Short fixed expressions are fine.
@@ -134,9 +134,9 @@ ${known.join(", ")}`;
 }
 
 /** Returns validated word items for one topic. */
-export async function generateWords({ apiKey, model, topicName, count, existing }) {
+export async function generateWords({ apiKey, model, topicName, level = "B1", count, existing }) {
   const known = existing.map((w) => w.pt).slice(-300);
-  const data = await ask({ apiKey, model, schema: WORD_SCHEMA, content: wordPrompt(topicName, count, known) });
+  const data = await ask({ apiKey, model, schema: WORD_SCHEMA, content: wordPrompt(topicName, level, count, known) });
   const seen = new Set(existing.map((w) => w.pt.toLowerCase()));
   const out = [];
   for (const r of data.words || []) {

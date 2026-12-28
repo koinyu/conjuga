@@ -429,10 +429,74 @@ function parse(raw) {
 }
 export const WORDS = parse(RAW);
 
+// ---------- CEFR level per word (anything not listed is B1) ----------
+export const WORD_LEVELS = ["A1", "A2", "B1", "B2"];
+const LEVEL_LISTS = {
+  A1: `o frigorífico, a casa de banho, o quarto, a sala, a cozinha, a chave, a varanda, o armário, o pequeno-almoço, o pão,
+    o queijo, a manteiga, o morango, a cebola, o frango, o arroz, o sumo, os ovos, a sobremesa, a padaria, a bica, a torrada,
+    a ementa, a conta, a chávena, a colher, o garfo, a faca, o autocarro, o comboio, o elétrico, a estação, em frente,
+    as férias, a mala, o voo, o bilhete, o passaporte, o chefe, o colega, a empresa, o telemóvel, a morada, o dente,
+    a barriga, a febre, a dor de cabeça, o tempo, o céu, a chuva, o vento, o calor, o frio, a árvore, o rio, a areia,
+    a toalha, o fato de banho, os pais, os avós, o irmão, a irmã, o tio, o marido, a mulher, o amigo, a família, o bebé,
+    o rapaz, a rapariga, o supermercado, a loja, o preço, o tamanho, caro, barato, cansado, contente, triste, lindo, cheio,
+    o fim de semana, às vezes, muitas vezes, cedo, tarde, já, ainda não, depois de amanhã, a semana passada, por isso,
+    está a chover, o guarda-chuva, a onda, o saco`,
+  A2: `o fogão, o forno, o micro-ondas, a máquina de lavar a roupa, a máquina de lavar a loiça, o corredor, a renda,
+    a vizinha, o lixo, a gaveta, o lençol, a almofada, o candeeiro, a tomada, o lanche, o fiambre, o ananás, o pêssego,
+    o alho, os legumes, o bacalhau, a sardinha, o polvo, o azeite, a pimenta, a panela, a frigideira, o talho, o galão,
+    a meia de leite, a pastelaria, o pastel de nata, a tosta mista, o prego, a bifana, o prato do dia, o empregado de mesa,
+    a gorjeta, a esplanada, a imperial, o vinho da casa, o guardanapo, bem passado, mal passado, a paragem, o passe,
+    a passadeira, o semáforo, o estacionamento, o trânsito, a esquina, os correios, o bairro, o miradouro,
+    apanhar o autocarro, ao pé de, a bagagem de mão, o atraso, o cartão de embarque, a reserva, a fila, ida e volta,
+    o destino, fazer as malas, a reunião, o contrato, o recibo, o NIF, o formulário, o horário, o portátil, o ecrã,
+    a palavra-passe, o centro de saúde, a consulta, a receita, a farmácia de serviço, a constipação, a gripe, a tosse,
+    a dor de garganta, o comprimido, as costas, o joelho, o ombro, o sangue, a previsão do tempo, a nuvem, o nevoeiro,
+    o campo, a folha, a maré, a prancha, a rocha, o nadador-salvador, a bandeira vermelha, o protetor solar,
+    o chapéu de sol, o mergulho, o farol, a gaivota, apanhar uma onda, o neto, a prima, o sobrinho, a sogra, o namorado,
+    o miúdo, o vizinho, o casamento, os anos, o casal, a montra, os saldos, o desconto, a caixa, o talão, o troco,
+    o Multibanco, a moeda, a nota, o provador, a encomenda, a entrega, experimentar, chateado, preocupado, aborrecido,
+    zangado, nervoso, giro, fixe, simpático, esperto, tímido, engraçado, divertido, vazio, calmo, anteontem,
+    de madrugada, para a semana, daqui a pouco, há bocado, logo, raramente, de vez em quando, a seguir,
+    daqui a uma semana, portanto, enquanto, pelo menos, se calhar, pois, tanto faz, por acaso, esquecer, acontecer,
+    partir, apanhar, arrumar, deixar, mudar, conseguir, dividir, oferecer, seguir, sentir, perder, procurar, levar,
+    acordar, alugar, ligar, encontrar, esperar, empurrar, puxar, a biblioteca, a livraria, o apelido, a data,
+    atualmente, na verdade`,
+  B2: `o condomínio, a fechadura, o sótão, a portagem, a rotunda, a calçada, a fronteira, o fuso horário,
+    a Segurança Social, a tensão arterial, a trovoada, o relâmpago, a ondulação, a corrente, o areal, a espuma,
+    envergonhado, orgulhoso, teimoso, preguiçoso, antigamente, entretanto, ultimamente, contudo, no entanto, aliás,
+    a não ser que, desde que, ainda por cima, insistir, permitir, proteger, desistir, pretender, fingir, sensato,
+    a alcunha, o tecido, a fábrica, os dados`,
+};
+export const LEVEL_OF = {};
+for (const [lvl, list] of Object.entries(LEVEL_LISTS)) for (const pt of list.split(",")) LEVEL_OF[pt.trim()] = lvl;
+for (const w of WORDS) w.lvl = LEVEL_OF[w.pt] || "B1";
+
 /** Make a user/AI word into a proper item (same shape as built-ins). */
-export function makeWord({ pt, en, ex = "", exEn = "", topic = "mine" }, src) {
+export function makeWord({ pt, en, ex = "", exEn = "", topic = "mine", lvl = "" }, src) {
   pt = (pt || "").trim().replace(/\s+/g, " "); // keep capitals (names); grading ignores case
-  return { id: (src === "ai" ? "x" : "m") + hash(`${pt}|${en.trim()}`), topic, pt, en: en.trim(), ex: ex.trim(), exEn: exEn.trim(), src };
+  return { id: (src === "ai" ? "x" : "m") + hash(`${pt}|${en.trim()}`), topic, pt, en: en.trim(), ex: ex.trim(), exEn: exEn.trim(), src, lvl };
+}
+
+// ---------- speaking / shadowing comparison ----------
+const words_ = (s) => stripAccents(norm(s)).replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(Boolean);
+
+/** Did any recognised alternative contain the word? Articles are optional (hard to hear). */
+export function spokenMatches(alternatives, answer) {
+  const target = words_(splitArticle(answer)[1]).join(" ");
+  return alternatives.some((alt) => ` ${words_(alt).join(" ")} `.includes(` ${target} `));
+}
+
+/** Shadowing: which words of the model sentence were recognised. Returns [{ w, hit }] and a score 0–100. */
+export function shadowDiff(model, heard) {
+  const got = words_(heard);
+  const toks = model.split(/\s+/).filter(Boolean).map((w) => ({ w, key: words_(w).join(" ") }));
+  const marks = toks.map(({ w, key }) => {
+    const i = key ? got.indexOf(key) : -1;
+    if (i >= 0) got.splice(i, 1);
+    return { w, hit: !key || i >= 0 };
+  });
+  const scored = toks.filter((t) => t.key).length || 1;
+  return { marks, score: Math.round((100 * marks.filter((m, i) => m.hit && toks[i].key).length) / scored) };
 }
 
 // ---------- grading ----------

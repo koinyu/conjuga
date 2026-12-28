@@ -3,6 +3,7 @@ import { SENTENCES } from "./sentences.js";
 import * as store from "./store.js";
 import { $, esc, bar, tiles, accentKeys } from "./ui.js";
 import * as words from "./words-app.js";
+import { speak } from "./speech.js";
 const state = store.load();
 const S = state.settings;
 let current = null; // current sentence item
@@ -109,7 +110,9 @@ function finish(result, given) {
     result === "ok" ? "✓ Certo!"
     : result === "near" ? `≈ Almost — mind the accents: <b>${esc(answer)}</b>`
     : `✗ It's <b>${esc(answer)}</b>${given ? ` <span class="muted">(you: ${esc(given)}${whatIs(given)})</span>` : ""}`;
-  fb.innerHTML = `${head}${current.en ? `<div class="muted small">${esc(current.en)}</div>` : ""}`;
+  const full = current.s.replace("___", answer);
+  const sayBtn = "speechSynthesis" in window ? ` <button class="link" data-say="${esc(full)}" aria-label="Listen">🔊</button>` : "";
+  fb.innerHTML = `${head}<div class="full" lang="pt-PT">${esc(full)}${sayBtn}</div>${current.en ? `<div class="muted small">${esc(current.en)}</div>` : ""}`;
   fb.hidden = false;
   $("en").hidden = true;
   $("nextBtn").hidden = false;
@@ -187,6 +190,10 @@ $("focusChip").addEventListener("click", () => {
   next();
 });
 $("nextBtn").addEventListener("click", next);
+$("feedback").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-say]");
+  if (b) speak(b.dataset.say, { voiceURI: S.voice, rate: Number(S.rate) || 0.9 });
+});
 $("hintBtn").addEventListener("click", () => ($("en").hidden = !$("en").hidden));
 
 document.querySelector("nav").addEventListener("click", (e) => {
@@ -199,6 +206,7 @@ function showView(v) {
   if (v === "stats") renderStats();
   if (v === "settings") renderSettings();
   if (v === "words") words.show();
+  else words.hide();
   updateBadges();
 }
 

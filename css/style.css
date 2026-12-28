@@ -102,3 +102,29 @@ nav button[data-due]:not([data-due=""])::after { content: attr(data-due); positi
 .wordlist { list-style: none; padding: 0; margin: 8px 0; font-size: 14px; max-height: 260px; overflow-y: auto; }
 .wordlist li { padding: 5px 0; border-bottom: 1px solid var(--line); display: flex; gap: 6px; align-items: baseline; }
 .wordlist li .link { margin-left: auto; color: var(--bad); }
+
+/* ---------- levels, modes, speech, shadowing ---------- */
+.levelseg { display: flex; width: 100%; margin: 4px 0 2px; }
+.levelseg button { flex: 1; padding: 7px 4px; font-size: 13px; }
+.modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 6px 0 2px; }
+.modes button { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 2px; font-size: 12px; line-height: 1.2; }
+.modes button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+.cardbtns { display: flex; justify-content: space-between; align-items: center; }
+.bigsay { display: block; margin: 14px auto 10px; width: 92px; height: 92px; border-radius: 50%; border: 0; background: var(--brand-2); font-size: 40px; }
+.speakbox { text-align: center; }
+.speakbox .chip { margin-top: 4px; }
+.reveal { font-size: 22px; font-family: "New York", Georgia, serif; }
+.selfgrade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.selfgrade button { border-radius: 14px; padding: 14px; font-size: 17px; font-weight: 600; border: 1.5px solid var(--line); background: var(--card); }
+.selfgrade .ok { border-color: var(--ok); background: var(--ok-bg); }
+.selfgrade .bad { border-color: var(--bad); background: var(--bad-bg); }
+.shadow-open { display: block; margin-top: 8px; font-weight: 600; }
+.shadow { margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.shadow-text { font-family: "New York", Georgia, serif; font-size: 21px; line-height: 1.4; margin: 2px 0 4px; }
+.shadow-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.shadow-btns button { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.shadow-btns button.on { background: var(--brand-2); border-color: var(--brand); }
+.shadow-btns button.rec { background: var(--bad-bg); border-color: var(--bad); }
+.shadow-btns button:disabled { opacity: .45; }
+.shadow-out { line-height: 1.6; }
+.hit { color: var(--ok); font-weight: 600; } .miss { color: var(--bad); text-decoration: underline wavy; }

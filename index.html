@@ -68,12 +68,16 @@
 
   <!-- WORDS -->
   <section id="view-words" class="view">
+    <div class="seg levelseg" id="wlevel"></div>
     <div class="topics" id="wtopics"></div>
+    <div class="modes" id="wmode">
+      <button data-mode="choice">4 choices</button>
+      <button data-mode="type">⌨︎ Type</button>
+      <button data-mode="listen">🔊 Listen</button>
+      <button data-mode="speak">🎤 Speak</button>
+      <button data-mode="shadow">🗣 Shadow</button>
+    </div>
     <div class="row opts">
-      <div class="seg" id="wmode">
-        <button data-mode="choice">4 choices</button>
-        <button data-mode="type">Type</button>
-      </div>
       <div class="seg" id="wdir">
         <button data-dir="r">PT→EN</button>
         <button data-dir="p">EN→PT</button>
@@ -91,12 +95,26 @@
         <span class="person" id="wdirLabel"></span>
       </div>
       <p class="prompt" id="wprompt"></p>
-      <button class="hint" id="whintBtn">Show example</button>
+      <button class="bigsay" id="wbigSay" hidden aria-label="Play again">🔊</button>
+      <div class="cardbtns">
+        <button class="hint" id="whintBtn">Show example</button>
+        <button class="hint" id="wsay" aria-label="Listen">🔊 Listen</button>
+      </div>
       <p class="en muted" id="whint" hidden></p>
       <div class="badge" id="wbadge" hidden></div>
     </article>
 
     <div id="wchoices" class="choices"></div>
+
+    <div id="wspeak" class="speakbox" hidden>
+      <button class="primary" id="wmic">🎤 Tap and say it in Portuguese</button>
+      <p class="small" id="wheard" aria-live="polite"></p>
+      <button class="chip" id="wrevealBtn">Show answer</button>
+      <div class="selfgrade" id="wselfGrade" hidden>
+        <button data-self="ok" class="ok">✓ I said it</button>
+        <button data-self="no" class="bad">✗ Not yet</button>
+      </div>
+    </div>
 
     <form id="wtypeForm" class="typeform" hidden autocomplete="off">
       <input id="wtyped" lang="pt-PT" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="in Portuguese, with o/a for nouns…">
@@ -105,6 +123,7 @@
     </form>
 
     <div class="feedback" id="wfeedback" hidden></div>
+    <div id="wshadow" hidden></div>
     <button class="primary next" id="wnextBtn" hidden>Next →</button>
 
     <details class="add">
@@ -168,6 +187,9 @@
     <label class="field">Generate more words for
       <select id="wgenTopic"></select>
     </label>
+    <label class="field">Level
+      <select id="wgenLevel"></select>
+    </label>
     <label class="field">How many
       <select id="wgenCount"><option>10</option><option selected>20</option><option>30</option></select>
     </label>
@@ -184,6 +206,17 @@
       <ul class="wordlist" id="myWords"></ul>
       <button class="link" id="clearAiWords">Delete all AI words</button>
     </details>
+
+    <h2>Voice</h2>
+    <label class="field">Portuguese voice
+      <select id="voice"></select>
+    </label>
+    <label class="field">Speed
+      <select id="rate"><option value="0.7">Slow</option><option value="0.8">Relaxed</option><option value="0.9">Normal</option><option value="1">Natural</option></select>
+    </label>
+    <label class="tog"><input type="checkbox" id="autoSpeak"> Say each word aloud after answering</label>
+    <button class="chip" id="voiceTest">🔊 Test voice</button>
+    <p class="muted small" id="voiceStatus"></p>
 
     <h2>Progress</h2>
     <p class="small">Built-in sentences: <span id="builtinCount"></span></p>

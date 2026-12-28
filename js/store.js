@@ -15,7 +15,7 @@ const blank = () => ({
   wtopic: {}, // word topic → { n, ok }
   words: [], // user-added + AI words
   settings: { level: 1, mode: "choice", cumulative: false, model: "claude-opus-5-6", apiKey: "",
-    wtopic: "all", wmode: "choice", wdir: "both" },
+    wtopic: "all", wmode: "choice", wdir: "both", wlevel: "all", voice: "", rate: 0.9, autoSpeak: true },
 });
 
 export function load() {

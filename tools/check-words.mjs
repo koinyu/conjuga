@@ -1,5 +1,5 @@
 // Validates the word bank, typed-answer grading, distractors and the word SRS.
-import { WORDS, TOPICS, gradeWord, wordDistractors, verbOf, makeWord, splitArticle } from "../js/words.js";
+import { WORDS, TOPICS, gradeWord, wordDistractors, verbOf, makeWord, splitArticle, LEVEL_OF, WORD_LEVELS, spokenMatches, shadowDiff } from "../js/words.js";
 let bad = 0;
 const err = (...a) => { console.log("✗", ...a); bad++; };
 const ids = new Set(), pts = new Set(), count = {};
@@ -15,6 +15,12 @@ for (const w of WORDS) {
   count[w.topic] = (count[w.topic] || 0) + 1;
 }
 console.log("words", WORDS.length, count);
+const allPts = new Set(WORDS.map((w) => w.pt));
+for (const p of Object.keys(LEVEL_OF)) if (!allPts.has(p)) err("LEVEL LIST TYPO", p);
+for (const w of WORDS) if (!WORD_LEVELS.includes(w.lvl)) err("LEVEL", w.pt);
+const lv = {}; for (const w of WORDS) lv[w.lvl] = (lv[w.lvl] || 0) + 1; console.log("levels", lv);
+if (!spokenMatches(["Apanhar o autocarro"], "apanhar o autocarro") || !spokenMatches(["chavena"], "a chávena") || spokenMatches(["carro"], "o autocarro")) err("SPOKEN MATCH");
+if (shadowDiff("O autocarro está atrasado.", "o autocarro esta atrasado").score !== 100) err("SHADOW DIFF");
 console.log("verb-linked:", WORDS.filter(verbOf).map((w) => `${w.pt}→${verbOf(w)}`).join(", "));
 const cases = [
   ["o autocarro", "o autocarro", "ok"], ["O Autocarro.", "o autocarro", "ok"], ["autocarro", "o autocarro", "near"],

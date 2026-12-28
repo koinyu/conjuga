@@ -10,8 +10,10 @@ European Portuguese conjugation drill + vocabulary builder for iPhone (PWA, work
 
 **Words tab (Aa)**
 - ~390 built-in words in 16 topics (casa, café, cidade, saúde, praia & surf, conectores, falsos amigos…), EP usage, nouns with their article, each with an example sentence
-- PT→EN / EN→PT / both, 4 choices or type (missing/wrong article or accents = near miss, so gender gets learned)
-- Add your own words, paste a list (`portuguese = english` per line), or ✨ generate more per topic with your API key
+- Level filter **A1 / A2 / B1 / B2** (combined with the topic filter)
+- Modes: **4 choices** (PT→EN / EN→PT / both) · **Type** (missing/wrong article or accents = near miss, so gender gets learned) · **🔊 Listen** (hear the word, pick the meaning) · **🎤 Speak** (see English, say it; speech recognition checks it, or check yourself) · **🗣 Shadow** (go through example sentences)
+- 🔊 everywhere with a Portugal voice (choose voice + speed in Settings); shadowing panel: listen, 🐢 slow, 🔁 loop with a gap to repeat, 🎙 record yourself and ▶︎ compare, 🎤 check which words came through
+- Add your own words, paste a list (`portuguese = english` per line), or ✨ generate more per topic and level with your API key
 - Verb words show their Presente/PPS forms and a "Drill in Verbs" link that focuses the verb drill on that verb
 - Same spaced repetition, mistake review, streak; red badges on the tabs show reviews due
 
