@@ -145,7 +145,17 @@ function renderSpeak() {
   $("wmic").textContent = "🎤 Tap and say it in Portuguese";
   $("wselfGrade").hidden = true;
   $("wrevealBtn").hidden = false;
-  $("wheard").textContent = speech.canRecognize() ? "" : "Say it aloud, then check the answer.";
+  $("wdict").value = "";
+  $("wheard").textContent = speech.canRecognize() ? "" : "Use the keyboard 🎤 above, or say it aloud and check the answer.";
+}
+/** Keyboard-dictation (or typed) attempt in Speak mode — graded like speech. */
+function onDictate(e) {
+  e.preventDefault();
+  const heard = $("wdict").value.trim();
+  if (!heard || answered) return;
+  if (spokenMatches([heard], current.word.pt)) return finish("ok", "", "", heard);
+  $("wheard").innerHTML = `Heard: “<span lang="pt-PT">${esc(heard)}</span>” — try again, or check the answer.`;
+  $("wdict").select();
 }
 async function onMic() {
   const btn = $("wmic");
@@ -254,6 +264,7 @@ function bindDrill() {
   $("wbigSay").addEventListener("dblclick", () => say(current.word.pt, 0.6));
   $("wmic").addEventListener("click", onMic);
   $("wrevealBtn").addEventListener("click", onReveal);
+  $("wdictForm").addEventListener("submit", onDictate);
   $("wselfGrade").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-self]");
     if (b && !answered) finish(b.dataset.self === "ok" ? "ok" : "wrong");
@@ -394,6 +405,26 @@ function bindVoice() {
   $("rate").addEventListener("change", (e) => { S.rate = Number(e.target.value); store.save(state); say("O autocarro está atrasado outra vez."); });
   $("autoSpeak").addEventListener("change", (e) => { S.autoSpeak = e.target.checked; store.save(state); });
   $("voiceTest").addEventListener("click", () => say("Uma bica e um pastel de nata, se faz favor."));
+  $("recTest").addEventListener("click", testRecognition);
+}
+
+/** Diagnostic: run one recognition and show every event, so a failure can be pinned down. */
+async function testRecognition() {
+  const log = $("recLog");
+  const t0 = Date.now();
+  const lines = [`supported: ${speech.canRecognize()} · home-screen app: ${speech.isStandalone()} · ${navigator.userAgent.match(/OS [\d_]+|Version\/[\d.]+/g)?.join(" ") || ""}`];
+  const show = () => { log.hidden = false; log.textContent = lines.join("\n"); };
+  const add = (name, detail = "") => { lines.push(`${((Date.now() - t0) / 1000).toFixed(1)}s  ${name}${detail ? "  " + detail : ""}`); show(); };
+  $("recTest").disabled = true;
+  add("listening… speak now");
+  try {
+    const alts = await speech.recognize({ onEvent: add });
+    add(alts.length ? `✅ RESULT: ${alts.join(" | ")}` : "⚠️ finished without hearing any words");
+  } catch (e) {
+    add("❌ " + e.message);
+  } finally {
+    $("recTest").disabled = false;
+  }
 }
 
 // ---------- settings + stats ----------

@@ -20,8 +20,17 @@ export function renderShadow(box, text, en, voice) {
       ${canRecord() ? `<button type="button" data-sh="rec">🎙 Record me</button><button type="button" data-sh="mine" disabled>▶︎ Me</button>` : ""}
       ${canRecognize() ? `<button type="button" data-sh="check">🎤 Check</button>` : ""}
     </div>
+    <form class="dictform" data-shdict autocomplete="off">
+      <input lang="pt-PT" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="…or dictate with the keyboard 🎤">
+      <button type="submit" class="chip">Check</button>
+    </form>
     <p class="small shadow-out" aria-live="polite">${canRecord() || canRecognize() ? "Listen, then say it along with the voice — or right after it." : "Listen and repeat aloud (recording isn't supported in this browser)."}</p>
   </div>`;
+  box.onsubmit = (e) => {
+    e.preventDefault();
+    const heard = box.querySelector("[data-shdict] input").value.trim();
+    if (heard) showDiff(box.querySelector(".shadow-out"), text, [heard]);
+  };
   box.onclick = (e) => {
     const b = e.target.closest("button[data-sh]");
     if (b) handle(b.dataset.sh, b, box, text, voice);
@@ -93,14 +102,18 @@ async function check(btn, out, text) {
       out.textContent = "Didn't catch that — try again.";
       return;
     }
-    const best = alts.map((a) => ({ a, ...shadowDiff(text, a) })).sort((x, y) => y.score - x.score)[0];
-    const marked = best.marks.map((m) => `<span class="${m.hit ? "hit" : "miss"}">${esc(m.w)}</span>`).join(" ");
-    out.innerHTML = `<b>${best.score}%</b> ${best.score >= 90 ? "— excelente! 🎉" : best.score >= 70 ? "— quase!" : ""}<br><span lang="pt-PT">${marked}</span><br><span class="muted">Heard: “${esc(best.a)}”</span>`;
+    showDiff(out, text, alts);
   } catch (e) {
     out.textContent = "⚠️ " + e.message;
   } finally {
     btn.disabled = false;
   }
+}
+
+function showDiff(out, text, alts) {
+  const best = alts.map((a) => ({ a, ...shadowDiff(text, a) })).sort((x, y) => y.score - x.score)[0];
+  const marked = best.marks.map((m) => `<span class="${m.hit ? "hit" : "miss"}">${esc(m.w)}</span>`).join(" ");
+  out.innerHTML = `<b>${best.score}%</b> ${best.score >= 90 ? "— excelente! 🎉" : best.score >= 70 ? "— quase!" : ""}<br><span lang="pt-PT">${marked}</span><br><span class="muted">Heard: “${esc(best.a)}”</span>`;
 }
 
 /** Stop audio/recording when the panel goes away. */

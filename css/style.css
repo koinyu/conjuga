@@ -128,3 +128,6 @@ nav button[data-due]:not([data-due=""])::after { content: attr(data-due); positi
 .shadow-btns button:disabled { opacity: .45; }
 .shadow-out { line-height: 1.6; }
 .hit { color: var(--ok); font-weight: 600; } .miss { color: var(--bad); text-decoration: underline wavy; }
+.dictform { display: flex; gap: 6px; margin: 10px 0 4px; }
+.dictform input { flex: 1; min-width: 0; font-size: 17px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); }
+.reclog { white-space: pre-wrap; font-size: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; max-height: 240px; overflow: auto; }

@@ -44,30 +44,62 @@ export function speak(text, { voiceURI = "", rate = 0.9 } = {}) {
 export const stopSpeaking = () => synth?.cancel();
 
 // ---------- recognition ----------
-const REC_ERRORS = {
-  "not-allowed": "Microphone or speech recognition not allowed — check Settings › Safari (or the app) › Microphone, and that Siri & Dictation is on.",
-  "service-not-allowed": "Speech recognition isn't available here — turn on Siri & Dictation in iPhone Settings.",
-  "no-speech": "Didn't hear anything — try again a bit louder.",
-  "audio-capture": "No microphone found.",
-  network: "Speech recognition needs a connection.",
-};
+/** iOS home-screen apps run "standalone"; Apple has often blocked speech recognition there. */
+export const isStandalone = () =>
+  !!(navigator.standalone || (typeof matchMedia !== "undefined" && matchMedia("(display-mode: standalone)").matches));
 
-/** Listen once in European Portuguese. Resolves to an array of transcripts (best first). */
-export function recognize({ timeoutMs = 8000 } = {}) {
-  if (!Recognition) return Promise.reject(new Error("Speech recognition isn't supported in this browser."));
+function errorText(code) {
+  const where = isStandalone() ? " iPhone may block this in home-screen apps — open the site in Safari, or use keyboard dictation." : "";
+  const msgs = {
+    "not-allowed": "Microphone / speech recognition not allowed. Check iPhone Settings › Safari › Microphone (Allow), and Settings › Siri › Siri & Dictation is on." + where,
+    "service-not-allowed": "Speech recognition is blocked here. Turn on Siri & Dictation in iPhone Settings." + where,
+    "no-speech": "Didn't hear anything — tap, wait a moment, then speak.",
+    "audio-capture": "No microphone available (is another app using it?).",
+    network: "Speech recognition needs an internet connection.",
+    "language-not-supported": "Portuguese (Portugal) recognition isn't available — add Portuguese (Portugal) under Settings › General › Keyboard › Dictation Languages.",
+    aborted: "Listening was interrupted — try again.",
+  };
+  return msgs[code] || `Speech recognition error “${code}”.` + where;
+}
+
+/**
+ * Listen once in European Portuguese. Resolves to transcripts (best first), [] if nothing was heard.
+ * iOS often only delivers interim results, so the latest interim text counts when no final one arrives.
+ * onEvent(name, detail) receives a log of what happened (for the diagnostic test).
+ */
+export function recognize({ timeoutMs = 8000, onEvent = () => {} } = {}) {
+  if (!Recognition) return Promise.reject(new Error("Speech recognition isn't supported in this browser — use keyboard dictation."));
   return new Promise((resolve, reject) => {
     const r = new Recognition();
     r.lang = "pt-PT";
-    r.interimResults = false;
-    r.maxAlternatives = 5;
+    r.interimResults = true;
+    r.maxAlternatives = 3;
     r.continuous = false;
     let done = false;
-    const finish = (fn, v) => { if (!done) { done = true; clearTimeout(t); fn(v); } };
-    const t = setTimeout(() => { r.stop(); }, timeoutMs);
-    r.onresult = (e) => finish(resolve, [...e.results[0]].map((a) => a.transcript));
-    r.onerror = (e) => finish(reject, new Error(REC_ERRORS[e.error] || `Speech recognition error: ${e.error}`));
-    r.onend = () => finish(resolve, []);
-    r.start();
+    let interim = [];
+    const timers = [];
+    const finish = (fn, v) => { if (!done) { done = true; timers.forEach(clearTimeout); try { r.abort(); } catch { /* already stopped */ } fn(v); } };
+    for (const ev of ["start", "audiostart", "soundstart", "speechstart", "speechend", "audioend", "nomatch"]) r.addEventListener?.(ev, () => onEvent(ev));
+    r.onresult = (e) => {
+      const res = e.results[e.results.length - 1];
+      const alts = [...res].map((a) => a.transcript.trim()).filter(Boolean);
+      onEvent(res.isFinal ? "final" : "interim", alts[0] || "");
+      if (res.isFinal && alts.length) finish(resolve, alts);
+      else if (alts.length) interim = alts;
+    };
+    r.onerror = (e) => {
+      onEvent("error", e.error);
+      if (e.error === "no-speech" || (e.error === "aborted" && interim.length)) return finish(resolve, interim);
+      finish(reject, new Error(errorText(e.error)));
+    };
+    r.onend = () => { onEvent("end"); finish(resolve, interim); };
+    timers.push(setTimeout(() => { onEvent("timeout → stop"); try { r.stop(); } catch { /* ignore */ } }, timeoutMs));
+    timers.push(setTimeout(() => finish(resolve, interim), timeoutMs + 2500)); // some iOS versions never fire "end"
+    try {
+      r.start();
+    } catch (err) {
+      finish(reject, new Error("Couldn't start speech recognition: " + (err.message || err)));
+    }
   });
 }
 

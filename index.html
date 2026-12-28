@@ -108,6 +108,10 @@
 
     <div id="wspeak" class="speakbox" hidden>
       <button class="primary" id="wmic">🎤 Tap and say it in Portuguese</button>
+      <form id="wdictForm" class="dictform" autocomplete="off">
+        <input id="wdict" lang="pt-PT" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="…or tap here, then the 🎤 on the keyboard">
+        <button type="submit" class="chip">Check</button>
+      </form>
       <p class="small" id="wheard" aria-live="polite"></p>
       <button class="chip" id="wrevealBtn">Show answer</button>
       <div class="selfgrade" id="wselfGrade" hidden>
@@ -217,6 +221,10 @@
     <label class="tog"><input type="checkbox" id="autoSpeak"> Say each word aloud after answering</label>
     <button class="chip" id="voiceTest">🔊 Test voice</button>
     <p class="muted small" id="voiceStatus"></p>
+    <button class="chip" id="recTest">🎤 Test speech recognition</button>
+    <p class="muted small">Tap, then say “Bom dia, como estás?”. If it fails, the log below shows why.</p>
+    <pre class="reclog" id="recLog" hidden></pre>
+    <p class="muted small">Keyboard dictation always works as a fallback: add <b>Portuguese (Portugal)</b> under Settings › General › Keyboard › Keyboards, switch to it with 🌐, and tap the keyboard’s 🎤.</p>
 
     <h2>Progress</h2>
     <p class="small">Built-in sentences: <span id="builtinCount"></span></p>
