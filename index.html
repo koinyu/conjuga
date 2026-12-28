@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Conjuga">
 <meta name="theme-color" content="#0d6b4f">
-<title>Conjuga · European Portuguese verb drill</title>
+<title>Conjuga · European Portuguese verbs & words</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -18,7 +18,8 @@
 <header class="top">
   <h1>Conjuga <span class="flag">🇵🇹</span></h1>
   <nav>
-    <button data-view="drill" class="on" aria-label="Drill">✎</button>
+    <button data-view="drill" class="on" aria-label="Verbs">✎</button>
+    <button data-view="words" aria-label="Words">Aa</button>
     <button data-view="stats" aria-label="Stats">▥</button>
     <button data-view="settings" aria-label="Settings">⚙︎</button>
   </nav>
@@ -37,6 +38,7 @@
     </div>
     <div class="row opts">
       <button class="chip" id="reviewBtn">↺ Review mistakes <b id="reviewCount">0</b></button>
+      <button class="chip on" id="focusChip" hidden></button>
       <span class="muted" id="sessionInfo"></span>
     </div>
 
@@ -64,6 +66,65 @@
     <button class="primary next" id="nextBtn" hidden>Next →</button>
   </section>
 
+  <!-- WORDS -->
+  <section id="view-words" class="view">
+    <div class="topics" id="wtopics"></div>
+    <div class="row opts">
+      <div class="seg" id="wmode">
+        <button data-mode="choice">4 choices</button>
+        <button data-mode="type">Type</button>
+      </div>
+      <div class="seg" id="wdir">
+        <button data-dir="r">PT→EN</button>
+        <button data-dir="p">EN→PT</button>
+        <button data-dir="both">Both</button>
+      </div>
+    </div>
+    <div class="row opts">
+      <button class="chip" id="wreviewBtn">↺ Review mistakes <b id="wreviewCount">0</b></button>
+      <span class="muted" id="wsessionInfo"></span>
+    </div>
+
+    <article class="card" id="wcard">
+      <div class="meta">
+        <span class="tense" id="wtopicLabel"></span>
+        <span class="person" id="wdirLabel"></span>
+      </div>
+      <p class="prompt" id="wprompt"></p>
+      <button class="hint" id="whintBtn">Show example</button>
+      <p class="en muted" id="whint" hidden></p>
+      <div class="badge" id="wbadge" hidden></div>
+    </article>
+
+    <div id="wchoices" class="choices"></div>
+
+    <form id="wtypeForm" class="typeform" hidden autocomplete="off">
+      <input id="wtyped" lang="pt-PT" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="in Portuguese, with o/a for nouns…">
+      <div class="accents" id="waccents"></div>
+      <button type="submit" class="primary" id="wcheckBtn">Check</button>
+    </form>
+
+    <div class="feedback" id="wfeedback" hidden></div>
+    <button class="primary next" id="wnextBtn" hidden>Next →</button>
+
+    <details class="add">
+      <summary>＋ Add a word</summary>
+      <form id="addForm" autocomplete="off">
+        <label class="field">Portuguese <span class="muted small">(nouns with o/a)</span>
+          <input id="addPt" lang="pt-PT" autocapitalize="off" autocorrect="off" spellcheck="false" required placeholder="o esquentador">
+        </label>
+        <label class="field">English
+          <input id="addEn" required placeholder="water heater">
+        </label>
+        <label class="field">Example <span class="muted small">(optional)</span>
+          <input id="addEx" lang="pt-PT" placeholder="O esquentador avariou outra vez.">
+        </label>
+        <button type="submit" class="primary">Add to Mine</button>
+        <p class="muted small" id="addStatus"></p>
+      </form>
+    </details>
+  </section>
+
   <!-- STATS -->
   <section id="view-stats" class="view">
     <div class="tiles" id="tiles"></div>
@@ -74,6 +135,9 @@
     <div id="verbStats"></div>
     <h2>Best verbs</h2>
     <div id="verbBest"></div>
+    <h2>Words</h2>
+    <div class="tiles" id="wtiles"></div>
+    <div id="wtopicStats"></div>
   </section>
 
   <!-- SETTINGS -->
@@ -98,6 +162,28 @@
     <button class="primary" id="genBtn">✨ Generate</button>
     <p class="muted small" id="genStatus"></p>
     <p class="small"><span id="aiCount">0</span> AI sentences saved. <button class="link" id="clearAi">Delete them</button></p>
+
+    <h2>Words</h2>
+    <p class="small" id="wordCounts"></p>
+    <label class="field">Generate more words for
+      <select id="wgenTopic"></select>
+    </label>
+    <label class="field">How many
+      <select id="wgenCount"><option>10</option><option selected>20</option><option>30</option></select>
+    </label>
+    <button class="primary" id="wgenBtn">✨ Generate words</button>
+    <p class="muted small" id="wgenStatus"></p>
+
+    <label class="field">Paste a list <span class="muted small">— one per line: <i>portuguese = english</i> (a tab or " - " works too)</span>
+      <textarea id="importText" rows="5" lang="pt-PT" placeholder="a chávena = cup&#10;o miradouro = viewpoint"></textarea>
+    </label>
+    <button class="primary" id="importBtn">Import to Mine</button>
+    <p class="muted small" id="importStatus"></p>
+    <details class="add">
+      <summary>Your words & AI words</summary>
+      <ul class="wordlist" id="myWords"></ul>
+      <button class="link" id="clearAiWords">Delete all AI words</button>
+    </details>
 
     <h2>Progress</h2>
     <p class="small">Built-in sentences: <span id="builtinCount"></span></p>

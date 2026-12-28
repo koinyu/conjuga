@@ -79,3 +79,26 @@ h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: va
 
 /* author display rules (e.g. .choices grid) must not override the hidden attribute */
 [hidden] { display: none !important; }
+
+/* ---------- Words tab ---------- */
+nav button { position: relative; }
+nav button[data-view="words"] { font-size: 15px; font-weight: 700; }
+nav button[data-due]:not([data-due=""])::after { content: attr(data-due); position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; }
+.topics { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.topics::-webkit-scrollbar { display: none; }
+.topics button { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 12px; font-size: 14px; white-space: nowrap; }
+.topics button small { color: var(--muted); font-size: 11px; }
+.topics button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+.topics button.on small { color: #d8efe6; }
+.prompt { font-size: 28px; line-height: 1.3; margin: 18px 0 12px; font-family: "New York", Georgia, serif; text-align: center; }
+.choices.long { grid-template-columns: 1fr; }
+.choices.long button { font-size: 17px; padding: 13px 10px; }
+.pair { margin-top: 4px; }
+.verbbox { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); line-height: 1.5; }
+.verbbox .link { margin-top: 4px; font-weight: 600; }
+.add { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.add summary { cursor: pointer; font-weight: 600; color: var(--brand); }
+.field textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.wordlist { list-style: none; padding: 0; margin: 8px 0; font-size: 14px; max-height: 260px; overflow-y: auto; }
+.wordlist li { padding: 5px 0; border-bottom: 1px solid var(--line); display: flex; gap: 6px; align-items: baseline; }
+.wordlist li .link { margin-left: auto; color: var(--bad); }

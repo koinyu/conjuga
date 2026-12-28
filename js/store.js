@@ -11,7 +11,11 @@ const blank = () => ({
   verb: {}, // verb → { n, ok }
   days: {}, // "YYYY-MM-DD" → answers that day
   ai: [], // generated sentences
-  settings: { level: 1, mode: "choice", cumulative: false, model: "claude-opus-5-6", apiKey: "" },
+  wcards: {}, // word card id ("<wordId>:r" PT→EN, "<wordId>:p" EN→PT) → same shape as cards
+  wtopic: {}, // word topic → { n, ok }
+  words: [], // user-added + AI words
+  settings: { level: 1, mode: "choice", cumulative: false, model: "claude-opus-5-6", apiKey: "",
+    wtopic: "all", wmode: "choice", wdir: "both" },
 });
 
 export function load() {
@@ -26,17 +30,17 @@ export function save(state) {
 }
 export function reset(state) {
   const keep = { ...state.settings };
-  const ai = state.ai;
-  Object.assign(state, blank(), { settings: keep, ai });
+  const { ai, words } = state;
+  Object.assign(state, blank(), { settings: keep, ai, words });
   save(state);
 }
 
 const today = () => new Date().toLocaleDateString("sv"); // YYYY-MM-DD local
 
-/** result: "ok" | "near" | "wrong" */
-export function record(state, item, result) {
+/** Leitner step for one card. result: "ok" | "near" | "wrong" */
+function bump(cards, id, result) {
   const now = Date.now();
-  const c = state.cards[item.id] || { box: 0, due: 0, seen: 0, wrong: 0 };
+  const c = cards[id] || { box: 0, due: 0, seen: 0, wrong: 0 };
   c.seen++;
   c.last = now;
   if (result === "wrong") {
@@ -49,29 +53,50 @@ export function record(state, item, result) {
     c.box = Math.min(c.box + 1, INTERVALS.length - 1);
     c.due = now + INTERVALS[c.box];
   }
-  state.cards[item.id] = c;
-  const okish = result === "wrong" ? 0 : result === "near" ? 0.5 : 1;
-  for (const [bucket, k] of [[state.tense, item.t], [state.verb, item.v]]) {
-    const b = bucket[k] || { n: 0, ok: 0 };
-    b.n++;
-    b.ok += okish;
-    bucket[k] = b;
-  }
+  cards[id] = c;
+}
+function tally(bucket, k, result) {
+  const b = bucket[k] || { n: 0, ok: 0 };
+  b.n++;
+  b.ok += result === "wrong" ? 0 : result === "near" ? 0.5 : 1;
+  bucket[k] = b;
+}
+function finishAnswer(state) {
   state.days[today()] = (state.days[today()] || 0) + 1;
   save(state);
 }
 
-export function isMistake(state, id) {
-  const c = state.cards[id];
+/** Verb sentence answered. result: "ok" | "near" | "wrong" */
+export function record(state, item, result) {
+  bump(state.cards, item.id, result);
+  tally(state.tense, item.t, result);
+  tally(state.verb, item.v, result);
+  finishAnswer(state);
+}
+/** Word card answered (card = { id, word, dir }). */
+export function recordWord(state, card, result) {
+  bump(state.wcards, card.id, result);
+  tally(state.wtopic, card.word.topic, result);
+  finishAnswer(state);
+}
+
+export function isMistake(state, id, cards = state.cards) {
+  const c = cards[id];
   return !!c && c.wrong > 0 && c.box < 2;
+}
+/** Cards already seen whose review time has come. */
+export function dueCount(cards, ids) {
+  const now = Date.now();
+  return ids.filter((id) => cards[id] && cards[id].due <= now).length;
 }
 
 /**
  * Pick the next sentence from the pool.
  * Priority: due reviews (wrong ones first) → unseen → the one due soonest.
  */
-export function pickNext(state, pool, recent) {
+export function pickNext(state, pool, recent, cards = state.cards) {
   const now = Date.now();
+  state = { cards }; // the picker only needs the card map
   const fresh = pool.filter((it) => !recent.includes(it.id));
   const usable = fresh.length ? fresh : pool;
   const due = usable.filter((it) => state.cards[it.id] && state.cards[it.id].due <= now);

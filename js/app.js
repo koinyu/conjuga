@@ -1,13 +1,14 @@
 import { TENSES, PERSONS, LEVELS, VERBS, answerFor, distractors, grade, shuffle, conjugate } from "./verbs.js";
 import { SENTENCES } from "./sentences.js";
 import * as store from "./store.js";
-
-const $ = (id) => document.getElementById(id);
+import { $, esc, bar, tiles, accentKeys } from "./ui.js";
+import * as words from "./words-app.js";
 const state = store.load();
 const S = state.settings;
 let current = null; // current sentence item
 let answered = false;
 let reviewMode = false;
+let verbFocus = null; // drill only this verb (opened from the Words tab)
 const recent = [];
 let session = { n: 0, ok: 0 };
 
@@ -20,6 +21,7 @@ function levelTenses() {
 }
 function pool() {
   if (reviewMode) return allItems().filter((it) => store.isMistake(state, it.id));
+  if (verbFocus) return allItems().filter((it) => it.v === verbFocus);
   const ts = levelTenses();
   return allItems().filter((it) => ts.includes(it.t));
 }
@@ -27,13 +29,15 @@ function pool() {
 // ---------- rendering ----------
 function renderLevels() {
   $("levels").innerHTML = LEVELS.map(
-    (l) => `<button data-level="${l.id}" class="${l.id === S.level && !reviewMode ? "on" : ""}">${l.name}<small>Level ${l.id}</small></button>`,
+    (l) => `<button data-level="${l.id}" class="${l.id === S.level && !reviewMode && !verbFocus ? "on" : ""}">${l.name}<small>Level ${l.id}</small></button>`,
   ).join("");
   $("mode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.mode === S.mode));
   $("cumulative").checked = S.cumulative;
   const n = allItems().filter((it) => store.isMistake(state, it.id)).length;
   $("reviewCount").textContent = n;
   $("reviewBtn").classList.toggle("on", reviewMode);
+  $("focusChip").hidden = !verbFocus;
+  $("focusChip").innerHTML = verbFocus ? `Only <b>${esc(verbFocus)}</b> ✕` : "";
 }
 
 function sentenceHtml(it, fill, cls) {
@@ -41,7 +45,6 @@ function sentenceHtml(it, fill, cls) {
   const inner = fill ? esc(fill) : "&nbsp;";
   return `${a}<span class="blank ${cls || ""}">${inner}</span>${b}`;
 }
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 function next() {
   const p = pool();
@@ -111,6 +114,7 @@ function finish(result, given) {
   $("en").hidden = true;
   $("nextBtn").hidden = false;
   renderLevels();
+  updateBadges();
   if (result === "ok" && S.mode === "choice") setTimeout(() => answered && current && $("nextBtn").click(), 1100);
 }
 
@@ -130,6 +134,7 @@ $("levels").addEventListener("click", (e) => {
   if (!b) return;
   S.level = Number(b.dataset.level);
   reviewMode = false;
+  verbFocus = null;
   store.save(state);
   renderLevels();
   next();
@@ -149,6 +154,7 @@ $("cumulative").addEventListener("change", (e) => {
 });
 $("reviewBtn").addEventListener("click", () => {
   reviewMode = !reviewMode && Number($("reviewCount").textContent) > 0;
+  verbFocus = null;
   renderLevels();
   next();
 });
@@ -174,15 +180,11 @@ $("typeForm").addEventListener("submit", (e) => {
   const r = grade(typed, answerFor(current));
   finish(r, r === "wrong" ? typed.trim() : "");
 });
-$("accents").innerHTML = "á à â ã ç é ê í ó ô õ ú".split(" ").map((c) => `<button type="button">${c}</button>`).join("");
-$("accents").addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  const inp = $("typed");
-  const pos = inp.selectionStart ?? inp.value.length;
-  inp.value = inp.value.slice(0, pos) + b.textContent + inp.value.slice(inp.selectionEnd ?? pos);
-  inp.focus();
-  inp.setSelectionRange(pos + 1, pos + 1);
+accentKeys($("accents"), $("typed"));
+$("focusChip").addEventListener("click", () => {
+  verbFocus = null;
+  renderLevels();
+  next();
 });
 $("nextBtn").addEventListener("click", next);
 $("hintBtn").addEventListener("click", () => ($("en").hidden = !$("en").hidden));
@@ -196,28 +198,46 @@ function showView(v) {
   document.querySelectorAll(".view").forEach((s) => s.classList.toggle("on", s.id === "view-" + v));
   if (v === "stats") renderStats();
   if (v === "settings") renderSettings();
+  if (v === "words") words.show();
+  updateBadges();
+}
+
+/** Opened from a verb word in the Words tab. */
+function drillVerb(v) {
+  verbFocus = v;
+  reviewMode = false;
+  showView("drill");
+  renderLevels();
+  next();
+}
+
+/** Due-review counts on the tab buttons: one daily habit across verbs and words. */
+function updateBadges() {
+  const set = (view, n) => {
+    const b = document.querySelector(`nav button[data-view="${view}"]`);
+    b.dataset.due = n > 0 ? (n > 99 ? "99+" : String(n)) : "";
+  };
+  set("drill", store.dueCount(state.cards, allItems().map((it) => it.id)));
+  set("words", words.wordsDue());
 }
 
 // ---------- stats ----------
-function bar(label, b) {
-  const pct = b.n ? Math.round((100 * b.ok) / b.n) : 0;
-  return `<div class="bar"><span>${label}</span><div class="track"><div class="fill" style="width:${pct}%"></div></div><span class="num">${b.n ? pct + "%" : "–"} · ${b.n}</span></div>`;
-}
 function renderStats() {
   const total = Object.values(state.tense).reduce((a, b) => a + b.n, 0);
   const mastered = Object.values(state.cards).filter((c) => c.box >= 3).length;
-  $("tiles").innerHTML = [
+  $("tiles").innerHTML = tiles([
     [store.answeredToday(state), "today"],
     [store.streak(state) + "🔥", "day streak"],
     [total, "answers"],
     [Object.keys(state.cards).length, "sentences seen"],
     [mastered, "well known"],
     [allItems().filter((it) => store.isMistake(state, it.id)).length, "to review"],
-  ].map(([n, l]) => `<div class="tile"><b>${n}</b><span>${l}</span></div>`).join("");
+  ]);
   $("tenseStats").innerHTML = Object.keys(TENSES).map((t) => bar(TENSES[t].pt, state.tense[t] || { n: 0, ok: 0 })).join("");
   const verbs = Object.entries(state.verb).filter(([, b]) => b.n >= 3).map(([v, b]) => [v, b, b.ok / b.n]);
   verbs.sort((a, b) => a[2] - b[2] || b[1].n - a[1].n);
   $("verbStats").innerHTML = verbs.slice(0, 10).map(([v, b]) => bar(v, b)).join("") || `<p class="muted small">Not enough answers yet.</p>`;
+  words.renderStats();
   $("verbBest").innerHTML = verbs.slice(-5).reverse().map(([v, b]) => bar(v, b)).join("") || `<p class="muted small">Not enough answers yet.</p>`;
 }
 
@@ -230,6 +250,7 @@ function renderSettings() {
   $("genTenses").innerHTML = LEVELS.map(
     (l) => `<option value="${l.tenses.join(",")}" ${l.id === S.level ? "selected" : ""}>Level ${l.id} · ${l.tenses.map((t) => TENSES[t].pt).join(" + ")}</option>`,
   ).join("");
+  words.renderSettings();
 }
 $("apiKey").addEventListener("change", (e) => { S.apiKey = e.target.value.trim(); store.save(state); });
 $("model").addEventListener("change", (e) => { S.model = e.target.value; store.save(state); });
@@ -270,6 +291,7 @@ $("resetBtn").addEventListener("click", () => {
   renderSettings();
   renderLevels();
   next();
+  updateBadges();
 });
 
 function toast(msg) {
@@ -277,6 +299,8 @@ function toast(msg) {
 }
 
 // ---------- boot ----------
+words.init(state, { onDrillVerb: drillVerb, onAnswer: updateBadges });
 renderLevels();
 next();
+updateBadges();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -50,9 +50,9 @@ Rules:
 ${avoid.length ? `- Do not repeat these existing sentences:\n${avoid.map((s) => "  " + s).join("\n")}` : ""}`;
 }
 
-/** Returns validated items ready for the drill. Throws Error with a user-readable message. */
-export async function generate({ apiKey, model, tenses, count, existing }) {
-  if (!apiKey) throw new Error("Add your API key first.");
+/** One structured-output call. Returns the parsed JSON object. Throws Error with a user-readable message. */
+async function ask({ apiKey, model, schema, content }) {
+  if (!apiKey) throw new Error("Add your API key first (Settings).");
   let Anthropic;
   try {
     ({ default: Anthropic } = await import(SDK_URL));
@@ -60,12 +60,11 @@ export async function generate({ apiKey, model, tenses, count, existing }) {
     throw new Error("Couldn't load the Anthropic SDK — are you online?");
   }
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
-  const avoid = existing.slice(-40).map((it) => it.s);
   const params = {
     model,
     max_tokens: 16000,
-    output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-    messages: [{ role: "user", content: prompt(tenses, count, avoid) }],
+    output_config: { effort: "low", format: { type: "json_schema", schema } },
+    messages: [{ role: "user", content }],
   };
   let res;
   try {
@@ -84,13 +83,70 @@ export async function generate({ apiKey, model, tenses, count, existing }) {
   if (res.stop_reason === "schema_enforcement_failed") throw new Error("Claude's answer didn't match the format — try again.");
   if (res.stop_reason === "max_tokens") throw new Error("Answer was cut off — try a smaller number.");
   const text = res.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-  let data;
   try {
-    data = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     throw new Error("Couldn't read Claude's answer — try again.");
   }
+}
+
+/** Returns validated sentence items ready for the drill. */
+export async function generate({ apiKey, model, tenses, count, existing }) {
+  const avoid = existing.slice(-40).map((it) => it.s);
+  const data = await ask({ apiKey, model, schema: SCHEMA, content: prompt(tenses, count, avoid) });
   return validate(data.items || [], tenses, existing);
+}
+
+// ---------- vocabulary ----------
+const WORD_SCHEMA = {
+  type: "object",
+  properties: {
+    words: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          portuguese: { type: "string" },
+          english: { type: "string" },
+          example: { type: "string" },
+          exampleEnglish: { type: "string" },
+        },
+        required: ["portuguese", "english", "example", "exampleEnglish"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["words"],
+  additionalProperties: false,
+};
+
+function wordPrompt(topicName, count, known) {
+  return `List ${count} useful vocabulary items in EUROPEAN Portuguese (Portugal, AO90 spelling) on the topic "${topicName}", for a learner at A2–B1 level who lives in Lisbon and surfs.
+
+Rules:
+- "portuguese": nouns WITH the definite article (o/a/os/as) so the gender is clear, e.g. "o autocarro", "a chávena". Adjectives in the masculine singular. Verbs in the infinitive. Short fixed expressions are fine.
+- Use Portugal usage, never Brazilian (comboio not trem, telemóvel not celular, pequeno-almoço not café da manhã, casa de banho not banheiro).
+- "english": a short, precise translation (add a second sense after ";" only if common).
+- "example": one natural everyday Portugal sentence (5–12 words) using the item. "exampleEnglish": its translation.
+- Prefer genuinely useful, frequent words; mix nouns, verbs, adjectives and expressions.
+- Do NOT include any of these (already known):
+${known.join(", ")}`;
+}
+
+/** Returns validated word items for one topic. */
+export async function generateWords({ apiKey, model, topicName, count, existing }) {
+  const known = existing.map((w) => w.pt).slice(-300);
+  const data = await ask({ apiKey, model, schema: WORD_SCHEMA, content: wordPrompt(topicName, count, known) });
+  const seen = new Set(existing.map((w) => w.pt.toLowerCase()));
+  const out = [];
+  for (const r of data.words || []) {
+    const pt = (r.portuguese || "").trim();
+    const en = (r.english || "").trim();
+    if (!pt || !en || pt.length > 60 || pt.includes("|") || seen.has(pt.toLowerCase())) continue;
+    seen.add(pt.toLowerCase());
+    out.push({ pt, en, ex: (r.example || "").trim(), exEn: (r.exampleEnglish || "").trim() });
+  }
+  return out;
 }
 
 function validate(items, tenses, existing) {
